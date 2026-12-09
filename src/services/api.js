@@ -1,16 +1,14 @@
-// VITE_SERVER_URL should be the backend's base URL (e.g. https://my-api.onrender.com).
-// A trailing slash or "/api/v1" is tolerated and stripped, so the API path is never doubled.
 const normalizeServerUrl = (url) => url.trim().replace(/\/+$/, '').replace(/\/api(\/v1)?$/, '');
 
-export const SERVER_URL = normalizeServerUrl(import.meta.env.VITE_SERVER_URL || 'http://localhost:5000');
-const API_URL = (import.meta.env.VITE_API_URL || `${SERVER_URL}/api/v1`).trim().replace(/\/+$/, '');
+// In production on Netlify, use same-origin paths (/api/v1, /uploads) proxied via public/_redirects
+// so auth cookies are first-party and never blocked as third-party cookies.
+export const SERVER_URL = import.meta.env.PROD
+  ? ''
+  : normalizeServerUrl(import.meta.env.VITE_SERVER_URL || 'http://localhost:5000');
 
-if (import.meta.env.PROD && !import.meta.env.VITE_SERVER_URL && !import.meta.env.VITE_API_URL) {
-  console.warn(
-    '[PulseWork] VITE_SERVER_URL is not set, so API calls are going to the placeholder http://localhost:5000. ' +
-      'Set VITE_SERVER_URL to your backend URL in the Netlify environment variables and redeploy.',
-  );
-}
+const API_URL = import.meta.env.PROD
+  ? '/api/v1'
+  : (import.meta.env.VITE_API_URL || `${SERVER_URL}/api/v1`).trim().replace(/\/+$/, '');
 
 export async function apiRequest(path, options = {}) {
   const headers = new Headers(options.headers || {});
